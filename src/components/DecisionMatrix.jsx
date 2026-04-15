@@ -122,6 +122,9 @@ export default function DecisionMatrix() {
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body { background: #0d0d14; }
       input[type=range] { height: 3px; }
+      input[type=number]::-webkit-inner-spin-button,
+      input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      input[type=number] { -moz-appearance: textfield; }
       .dm-editable:hover { opacity: 0.7; }
       .dm-score-row { transition: background 0.2s; }
       .dm-score-row:hover { background: rgba(232,201,126,0.03) !important; }
@@ -148,6 +151,7 @@ export default function DecisionMatrix() {
     setCriteria(prev => prev.map(c => c.id === id ? { ...c, ...patch } : c))
 
   const addCriterion = () => {
+    if (criteria.length >= 7) return
     const c = { id: uid(), icon: '◆', label: 'New Criterion', description: 'Add a description', weight: 20 }
     setCriteria(prev => [...prev, c])
     setScores(prev => {
@@ -167,6 +171,7 @@ export default function DecisionMatrix() {
     setOptions(prev => prev.map(o => o.id === id ? { ...o, label } : o))
 
   const addOption = () => {
+    if (options.length >= 7) return
     const o = { id: uid(), label: `Option ${String.fromCharCode(65 + options.length)}` }
     setOptions(prev => [...prev, o])
     setScores(prev => {
@@ -219,8 +224,14 @@ export default function DecisionMatrix() {
     <div style={{
       minHeight: '100vh', background: '#0d0d14', color: '#f0eee6',
       padding: '40px 20px', fontFamily: "'DM Mono', monospace",
+      overflowX: 'auto',
     }}>
-      <div style={{ maxWidth: 760, margin: '0 auto' }}>
+      <div style={{
+        maxWidth: Math.max(760, 280 + options.length * 160),
+        margin: '0 auto',
+        transition: 'max-width 0.3s ease',
+        width: '100%',
+      }}>
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 40 }}>
@@ -277,10 +288,24 @@ export default function DecisionMatrix() {
                   onChange={e => updateCriterion(c.id, { weight: Number(e.target.value) })}
                   style={{ flex: 1, accentColor: '#e8c97e', cursor: 'pointer' }}
                 />
-                {/* Percentage */}
-                <span style={{ width: 40, textAlign: 'right', fontSize: 13, color: '#e8c97e', fontWeight: 600, ...labelMono }}>
-                  {c.weight}%
-                </span>
+                {/* Percentage input */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+                  <input
+                    type="number"
+                    min={5} max={70} value={c.weight}
+                    onChange={e => {
+                      const v = parseInt(e.target.value, 10)
+                      if (!isNaN(v)) updateCriterion(c.id, { weight: Math.min(70, Math.max(5, v)) })
+                    }}
+                    style={{
+                      width: 42, textAlign: 'right', fontSize: 13,
+                      color: '#e8c97e', fontWeight: 600, ...labelMono,
+                      background: 'transparent', border: '1px solid #2e2e3a',
+                      borderRadius: 4, padding: '2px 4px', outline: 'none',
+                    }}
+                  />
+                  <span style={{ fontSize: 13, color: '#e8c97e', fontWeight: 600, ...labelMono }}>%</span>
+                </div>
                 {/* Remove */}
                 {criteria.length > 1 && (
                   <button onClick={() => removeCriterion(c.id)} style={iconBtn(true)} title="Remove criterion">×</button>
@@ -290,7 +315,10 @@ export default function DecisionMatrix() {
           </div>
 
           <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid #1e1e2e' }}>
-            <button onClick={addCriterion} style={addBtn}>+ Add Criterion</button>
+            {criteria.length < 7
+              ? <button onClick={addCriterion} style={addBtn}>+ Add Criterion</button>
+              : <span style={{ fontSize: 11, color: '#44445a', ...labelMono }}>Max 7 criteria reached</span>
+            }
           </div>
         </div>
 
@@ -299,7 +327,7 @@ export default function DecisionMatrix() {
           {/* Column headers */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: `200px repeat(${options.length}, 1fr) 80px`,
+            gridTemplateColumns: `200px repeat(${options.length}, minmax(150px, 1fr)) 80px`,
             borderBottom: '1px solid #1e1e2e',
           }}>
             <div style={{ padding: '16px 20px', fontSize: 11, color: '#5a5a72', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
@@ -323,7 +351,10 @@ export default function DecisionMatrix() {
               </div>
             ))}
             <div style={{ padding: '14px 12px', borderLeft: '1px solid #1e1e2e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <button onClick={addOption} style={{ ...addBtn, padding: '4px 10px', fontSize: 10 }}>+ Option</button>
+              {options.length < 7
+                ? <button onClick={addOption} style={{ ...addBtn, padding: '4px 10px', fontSize: 10 }}>+ Option</button>
+                : <span style={{ fontSize: 9, color: '#44445a', textAlign: 'center', ...labelMono }}>Max 7</span>
+              }
             </div>
           </div>
 
@@ -334,7 +365,7 @@ export default function DecisionMatrix() {
               className="dm-score-row"
               style={{
                 display: 'grid',
-                gridTemplateColumns: `200px repeat(${options.length}, 1fr) 80px`,
+                gridTemplateColumns: `200px repeat(${options.length}, minmax(150px, 1fr)) 80px`,
                 borderBottom: '1px solid #1e1e2e',
               }}
             >
