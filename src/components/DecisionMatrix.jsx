@@ -46,16 +46,69 @@ const INIT_OPTIONS = [
   { id: uid(), label: 'Option B' },
 ]
 
+// ── Themes ────────────────────────────────────────────────────────────────────
+const DARK = {
+  bg:                     '#0d0d14',
+  cardBg:                 '#13131f',
+  cardBorder:             '#1e1e2e',
+  divider:                '#1e1e2e',
+  btnBorder:              '#2e2e3a',
+  textPrimary:            '#f0eee6',
+  textSecondary:          '#8888a0',
+  textMuted:              '#5a5a72',
+  textFaint:              '#44445a',
+  textCriterion:          '#d0cecc',
+  textBreakdown:          '#3a3a52',
+  footer:                 '#2e2e3a',
+  weightColor:            '#e8c97e',
+  barTrack:               '#1e1e2e',
+  resultCardBg:           'rgba(255,255,255,0.02)',
+  totalWt:                '#6ed49a',
+  totalWtErr:             '#e87e7e',
+  scoreBtnInactiveBorder: '#2e2e3a',
+  scoreBtnInactiveColor:  '#5a5a72',
+  scoreBtnActiveColor:    '#0d0d14',
+  inlineEditInput:        '#f0eee6',
+  inlineEditBorder:       '#e8c97e',
+  rowHover:               'rgba(232,201,126,0.03)',
+}
+
+const LIGHT = {
+  bg:                     '#faf9f7',
+  cardBg:                 '#ffffff',
+  cardBorder:             '#e8e6e1',
+  divider:                '#e8e6e1',
+  btnBorder:              '#d4d0d8',
+  textPrimary:            '#1c1a16',
+  textSecondary:          '#706e78',
+  textMuted:              '#9090a0',
+  textFaint:              '#b0adb8',
+  textCriterion:          '#2a2826',
+  textBreakdown:          '#d0ccd8',
+  footer:                 '#b8b4c0',
+  weightColor:            '#b8941e',
+  barTrack:               '#e8e6e1',
+  resultCardBg:           'rgba(0,0,0,0.015)',
+  totalWt:                '#1a9e5a',
+  totalWtErr:             '#c94040',
+  scoreBtnInactiveBorder: '#d4d0d8',
+  scoreBtnInactiveColor:  '#9090a0',
+  scoreBtnActiveColor:    '#ffffff',
+  inlineEditInput:        '#1c1a16',
+  inlineEditBorder:       '#b8941e',
+  rowHover:               'rgba(184,148,30,0.05)',
+}
+
 // ── Sub-components ────────────────────────────────────────────────────────────
-function ScoreButton({ value, active, color, onClick }) {
+function ScoreButton({ value, active, color, onClick, t }) {
   return (
     <button
       onClick={onClick}
       style={{
         width: 26, height: 26, borderRadius: 4,
-        border: active ? `1.5px solid ${color}` : '1.5px solid #2e2e3a',
+        border: active ? `1.5px solid ${color}` : `1.5px solid ${t.scoreBtnInactiveBorder}`,
         background: active ? color : 'transparent',
-        color: active ? '#0d0d14' : '#5a5a72',
+        color: active ? t.scoreBtnActiveColor : t.scoreBtnInactiveColor,
         fontFamily: "'DM Mono', monospace",
         fontSize: 11, fontWeight: 600,
         cursor: 'pointer', transition: 'all 0.15s ease',
@@ -67,7 +120,7 @@ function ScoreButton({ value, active, color, onClick }) {
   )
 }
 
-function InlineEdit({ value, onCommit, style, placeholder }) {
+function InlineEdit({ value, onCommit, style, placeholder, t }) {
   const [editing, setEditing] = useState(false)
   const [tmp, setTmp] = useState(value)
 
@@ -87,8 +140,8 @@ function InlineEdit({ value, onCommit, style, placeholder }) {
         placeholder={placeholder}
         style={{
           background: 'transparent', border: 'none',
-          borderBottom: '1px solid #e8c97e',
-          color: '#f0eee6', outline: 'none', width: '100%',
+          borderBottom: `1px solid ${t.inlineEditBorder}`,
+          color: t.inlineEditInput, outline: 'none', width: '100%',
           ...style,
         }}
       />
@@ -109,29 +162,39 @@ function InlineEdit({ value, onCommit, style, placeholder }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function DecisionMatrix() {
-  const [title, setTitle]     = useState('Decision Matrix')
+  const [darkMode, setDarkMode] = useState(true)
+  const [title, setTitle]       = useState('Decision Matrix')
   const [criteria, setCriteria] = useState(INIT_CRITERIA)
   const [options, setOptions]   = useState(INIT_OPTIONS)
   const [scores, setScores]     = useState(() => buildScores(INIT_CRITERIA, INIT_OPTIONS))
 
+  const t = darkMode ? DARK : LIGHT
+
   // Inject fonts + global resets
   useEffect(() => {
     const style = document.createElement('style')
-    style.textContent = `
-      @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Playfair+Display:wght@400;600;700&display=swap');
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body { background: #0d0d14; }
-      input[type=range] { height: 3px; }
-      input[type=number]::-webkit-inner-spin-button,
-      input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-      input[type=number] { -moz-appearance: textfield; }
-      .dm-editable:hover { opacity: 0.7; }
-      .dm-score-row { transition: background 0.2s; }
-      .dm-score-row:hover { background: rgba(232,201,126,0.03) !important; }
-    `
+    style.id = 'dm-global-style'
     document.head.appendChild(style)
     return () => document.head.removeChild(style)
   }, [])
+
+  useEffect(() => {
+    const style = document.getElementById('dm-global-style')
+    if (style) {
+      style.textContent = `
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Playfair+Display:wght@400;600;700&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: ${t.bg}; transition: background 0.3s ease; }
+        input[type=range] { height: 3px; }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        .dm-editable:hover { opacity: 0.7; }
+        .dm-score-row { transition: background 0.2s; }
+        .dm-score-row:hover { background: ${t.rowHover} !important; }
+      `
+    }
+  }, [t])
 
   // ── Derived ─────────────────────────────────────────────────────────────────
   const totalWeight = criteria.reduce((s, c) => s + c.weight, 0)
@@ -196,15 +259,16 @@ export default function DecisionMatrix() {
 
   // ── Shared styles ────────────────────────────────────────────────────────────
   const card = {
-    background: '#13131f', border: '1px solid #1e1e2e',
+    background: t.cardBg, border: `1px solid ${t.cardBorder}`,
     borderRadius: 12, marginBottom: 20,
+    transition: 'background 0.3s ease, border-color 0.3s ease',
   }
 
   const labelMono = { fontFamily: "'DM Mono', monospace", letterSpacing: '0.04em' }
 
   const iconBtn = (danger = false) => ({
     background: 'transparent', border: 'none',
-    color: danger ? '#e87e7e' : '#5a5a72',
+    color: danger ? '#e87e7e' : t.textMuted,
     cursor: 'pointer', fontSize: 14, padding: '0 4px',
     fontFamily: "'DM Mono', monospace",
     transition: 'color 0.15s',
@@ -213,8 +277,8 @@ export default function DecisionMatrix() {
 
   const addBtn = {
     background: 'transparent',
-    border: '1px dashed #2e2e3a',
-    color: '#5a5a72', cursor: 'pointer',
+    border: `1px dashed ${t.btnBorder}`,
+    color: t.textMuted, cursor: 'pointer',
     fontSize: 11, fontFamily: "'DM Mono', monospace",
     letterSpacing: '0.08em', padding: '6px 14px',
     borderRadius: 6, transition: 'all 0.15s',
@@ -222,9 +286,9 @@ export default function DecisionMatrix() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: '#0d0d14', color: '#f0eee6',
+      minHeight: '100vh', background: t.bg, color: t.textPrimary,
       padding: '40px 20px', fontFamily: "'DM Mono', monospace",
-      overflowX: 'auto',
+      overflowX: 'auto', transition: 'background 0.3s ease, color 0.3s ease',
     }}>
       <div style={{
         maxWidth: Math.max(760, 280 + options.length * 160),
@@ -235,19 +299,43 @@ export default function DecisionMatrix() {
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 40 }}>
-          <div style={{ fontSize: 11, letterSpacing: '0.2em', color: '#5a5a72', marginBottom: 8, textTransform: 'uppercase' }}>
-            Hampton Studios — Decision Suite
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+            <div style={{ fontSize: 11, letterSpacing: '0.2em', color: t.textMuted, textTransform: 'uppercase' }}>
+              Hampton Studios — Decision Suite
+            </div>
+            {/* Theme toggle */}
+            <button
+              onClick={() => setDarkMode(d => !d)}
+              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              style={{
+                background: 'transparent',
+                border: `1px solid ${t.btnBorder}`,
+                borderRadius: 20,
+                padding: '5px 14px',
+                cursor: 'pointer',
+                fontSize: 11,
+                color: t.textMuted,
+                fontFamily: "'DM Mono', monospace",
+                letterSpacing: '0.08em',
+                transition: 'all 0.2s ease',
+                flexShrink: 0,
+                marginLeft: 16,
+              }}
+            >
+              {darkMode ? '☀ Light' : '☾ Dark'}
+            </button>
           </div>
           <InlineEdit
             value={title}
             onCommit={setTitle}
+            t={t}
             style={{
               fontFamily: "'Playfair Display', serif",
-              fontSize: 32, fontWeight: 700, lineHeight: 1.2, color: '#f0eee6',
+              fontSize: 32, fontWeight: 700, lineHeight: 1.2, color: t.textPrimary,
               display: 'block', marginBottom: 6,
             }}
           />
-          <p style={{ fontSize: 12, color: '#5a5a72', letterSpacing: '0.04em' }}>
+          <p style={{ fontSize: 12, color: t.textMuted, letterSpacing: '0.04em' }}>
             Score each option · adjust weights · find your winner
           </p>
         </div>
@@ -255,11 +343,11 @@ export default function DecisionMatrix() {
         {/* ── Weight Controls ──────────────────────────────────────────────── */}
         <div style={{ ...card, padding: '24px 28px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-            <span style={{ fontSize: 11, letterSpacing: '0.15em', color: '#8888a0', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: 11, letterSpacing: '0.15em', color: t.textSecondary, textTransform: 'uppercase' }}>
               Criteria Weights
             </span>
             <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.04em', ...labelMono,
-              color: totalWeight === 100 ? '#6ed49a' : '#e87e7e',
+              color: totalWeight === 100 ? t.totalWt : t.totalWtErr,
             }}>
               {totalWeight}/100 {totalWeight !== 100 && '← adjust to reach 100'}
             </span>
@@ -272,21 +360,23 @@ export default function DecisionMatrix() {
                 <InlineEdit
                   value={c.icon}
                   onCommit={val => updateCriterion(c.id, { icon: val })}
+                  t={t}
                   style={{ fontSize: 14, width: 22, textAlign: 'center', flexShrink: 0 }}
                 />
                 {/* Label */}
-                <span style={{ width: 130, fontSize: 12, color: '#8888a0', ...labelMono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <span style={{ width: 130, fontSize: 12, color: t.textSecondary, ...labelMono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   <InlineEdit
                     value={c.label}
                     onCommit={val => updateCriterion(c.id, { label: val })}
-                    style={{ fontSize: 12, color: '#8888a0', ...labelMono }}
+                    t={t}
+                    style={{ fontSize: 12, color: t.textSecondary, ...labelMono }}
                   />
                 </span>
                 {/* Slider */}
                 <input
                   type="range" min={5} max={70} value={c.weight}
                   onChange={e => updateCriterion(c.id, { weight: Number(e.target.value) })}
-                  style={{ flex: 1, accentColor: '#e8c97e', cursor: 'pointer' }}
+                  style={{ flex: 1, accentColor: t.weightColor, cursor: 'pointer' }}
                 />
                 {/* Percentage input */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
@@ -299,12 +389,12 @@ export default function DecisionMatrix() {
                     }}
                     style={{
                       width: 42, textAlign: 'right', fontSize: 13,
-                      color: '#e8c97e', fontWeight: 600, ...labelMono,
-                      background: 'transparent', border: '1px solid #2e2e3a',
+                      color: t.weightColor, fontWeight: 600, ...labelMono,
+                      background: 'transparent', border: `1px solid ${t.btnBorder}`,
                       borderRadius: 4, padding: '2px 4px', outline: 'none',
                     }}
                   />
-                  <span style={{ fontSize: 13, color: '#e8c97e', fontWeight: 600, ...labelMono }}>%</span>
+                  <span style={{ fontSize: 13, color: t.weightColor, fontWeight: 600, ...labelMono }}>%</span>
                 </div>
                 {/* Remove */}
                 {criteria.length > 1 && (
@@ -314,10 +404,10 @@ export default function DecisionMatrix() {
             ))}
           </div>
 
-          <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid #1e1e2e' }}>
+          <div style={{ marginTop: 18, paddingTop: 16, borderTop: `1px solid ${t.divider}` }}>
             {criteria.length < 7
               ? <button onClick={addCriterion} style={addBtn}>+ Add Criterion</button>
-              : <span style={{ fontSize: 11, color: '#44445a', ...labelMono }}>Max 7 criteria reached</span>
+              : <span style={{ fontSize: 11, color: t.textFaint, ...labelMono }}>Max 7 criteria reached</span>
             }
           </div>
         </div>
@@ -328,17 +418,18 @@ export default function DecisionMatrix() {
           <div style={{
             display: 'grid',
             gridTemplateColumns: `200px repeat(${options.length}, minmax(150px, 1fr)) 80px`,
-            borderBottom: '1px solid #1e1e2e',
+            borderBottom: `1px solid ${t.divider}`,
           }}>
-            <div style={{ padding: '16px 20px', fontSize: 11, color: '#5a5a72', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <div style={{ padding: '16px 20px', fontSize: 11, color: t.textMuted, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               Criterion
             </div>
             {options.map((o, i) => (
-              <div key={o.id} style={{ padding: '16px 20px', borderLeft: '1px solid #1e1e2e', background: bgFor(i) }}>
+              <div key={o.id} style={{ padding: '16px 20px', borderLeft: `1px solid ${t.divider}`, background: bgFor(i) }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <InlineEdit
                     value={o.label}
                     onCommit={val => updateOption(o.id, val)}
+                    t={t}
                     style={{
                       fontFamily: "'Playfair Display', serif",
                       fontSize: 15, fontWeight: 600, color: accentFor(i), flex: 1,
@@ -350,10 +441,10 @@ export default function DecisionMatrix() {
                 </div>
               </div>
             ))}
-            <div style={{ padding: '14px 12px', borderLeft: '1px solid #1e1e2e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ padding: '14px 12px', borderLeft: `1px solid ${t.divider}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {options.length < 7
                 ? <button onClick={addOption} style={{ ...addBtn, padding: '4px 10px', fontSize: 10 }}>+ Option</button>
-                : <span style={{ fontSize: 9, color: '#44445a', textAlign: 'center', ...labelMono }}>Max 7</span>
+                : <span style={{ fontSize: 9, color: t.textFaint, textAlign: 'center', ...labelMono }}>Max 7</span>
               }
             </div>
           </div>
@@ -366,34 +457,36 @@ export default function DecisionMatrix() {
               style={{
                 display: 'grid',
                 gridTemplateColumns: `200px repeat(${options.length}, minmax(150px, 1fr)) 80px`,
-                borderBottom: '1px solid #1e1e2e',
+                borderBottom: `1px solid ${t.divider}`,
               }}
             >
               {/* Criterion cell */}
               <div style={{ padding: '18px 20px' }}>
-                <div style={{ fontSize: 13, color: '#d0cecc', fontFamily: "'Playfair Display', serif", marginBottom: 3 }}>
+                <div style={{ fontSize: 13, color: t.textCriterion, fontFamily: "'Playfair Display', serif", marginBottom: 3 }}>
                   {c.icon}{' '}
                   <InlineEdit
                     value={c.label}
                     onCommit={val => updateCriterion(c.id, { label: val })}
-                    style={{ fontFamily: "'Playfair Display', serif", fontSize: 13, color: '#d0cecc' }}
+                    t={t}
+                    style={{ fontFamily: "'Playfair Display', serif", fontSize: 13, color: t.textCriterion }}
                   />
                 </div>
-                <div style={{ fontSize: 10, color: '#44445a', lineHeight: 1.4 }}>
+                <div style={{ fontSize: 10, color: t.textFaint, lineHeight: 1.4 }}>
                   <InlineEdit
                     value={c.description}
                     onCommit={val => updateCriterion(c.id, { description: val })}
-                    style={{ fontSize: 10, color: '#44445a', ...labelMono }}
+                    t={t}
+                    style={{ fontSize: 10, color: t.textFaint, ...labelMono }}
                     placeholder="Add description…"
                   />
                 </div>
-                <div style={{ fontSize: 10, color: '#5a5a72', marginTop: 4 }}>weight: {c.weight}%</div>
+                <div style={{ fontSize: 10, color: t.textMuted, marginTop: 4 }}>weight: {c.weight}%</div>
               </div>
 
               {/* Score cells */}
               {options.map((o, i) => (
-                <div key={o.id} style={{ padding: '18px 20px', borderLeft: '1px solid #1e1e2e', background: bgFor(i) }}>
-                  <div style={{ fontSize: 10, color: '#5a5a72', marginBottom: 8, letterSpacing: '0.04em' }}>
+                <div key={o.id} style={{ padding: '18px 20px', borderLeft: `1px solid ${t.divider}`, background: bgFor(i) }}>
+                  <div style={{ fontSize: 10, color: t.textMuted, marginBottom: 8, letterSpacing: '0.04em' }}>
                     score: <span style={{ color: accentFor(i), fontWeight: 600 }}>{scores[c.id]?.[o.id] ?? 5}</span>/10
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
@@ -403,6 +496,7 @@ export default function DecisionMatrix() {
                         active={scores[c.id]?.[o.id] === v}
                         color={accentFor(i)}
                         onClick={() => setScore(c.id, o.id, v)}
+                        t={t}
                       />
                     ))}
                   </div>
@@ -410,38 +504,38 @@ export default function DecisionMatrix() {
               ))}
 
               {/* Empty action column */}
-              <div style={{ borderLeft: '1px solid #1e1e2e' }} />
+              <div style={{ borderLeft: `1px solid ${t.divider}` }} />
             </div>
           ))}
         </div>
 
         {/* ── Results ──────────────────────────────────────────────────────── */}
         <div style={{ ...card, padding: '24px 28px', marginBottom: 16 }}>
-          <div style={{ fontSize: 11, letterSpacing: '0.15em', color: '#8888a0', textTransform: 'uppercase', marginBottom: 20 }}>
+          <div style={{ fontSize: 11, letterSpacing: '0.15em', color: t.textSecondary, textTransform: 'uppercase', marginBottom: 20 }}>
             Weighted Results
           </div>
 
           {/* Score cards */}
           <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
             {options.map((o, i) => {
-              const score   = weightedScores[i]
-              const pct     = (score / 10) * 100
+              const score    = weightedScores[i]
+              const pct      = (score / 10) * 100
               const isWinner = i === winnerIdx && options.length > 1
               return (
                 <div key={o.id} style={{
                   flex: '1 1 120px',
-                  background: isWinner ? bgFor(i) : 'rgba(255,255,255,0.02)',
-                  border: `1.5px solid ${isWinner ? accentFor(i) : '#1e1e2e'}`,
+                  background: isWinner ? bgFor(i) : t.resultCardBg,
+                  border: `1.5px solid ${isWinner ? accentFor(i) : t.cardBorder}`,
                   borderRadius: 10, padding: '20px',
                   transition: 'all 0.3s ease',
                 }}>
                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 14, color: accentFor(i), marginBottom: 8, fontWeight: 600 }}>
                     {o.label}
                   </div>
-                  <div style={{ fontSize: 28, fontWeight: 700, color: '#f0eee6', letterSpacing: '-0.02em', marginBottom: 8, ...labelMono }}>
+                  <div style={{ fontSize: 28, fontWeight: 700, color: t.textPrimary, letterSpacing: '-0.02em', marginBottom: 8, ...labelMono }}>
                     {score.toFixed(2)}
                   </div>
-                  <div style={{ height: 4, background: '#1e1e2e', borderRadius: 2, overflow: 'hidden', marginBottom: 10 }}>
+                  <div style={{ height: 4, background: t.barTrack, borderRadius: 2, overflow: 'hidden', marginBottom: 10 }}>
                     <div style={{
                       height: '100%', width: `${pct}%`,
                       background: accentFor(i), borderRadius: 2,
@@ -459,13 +553,13 @@ export default function DecisionMatrix() {
           </div>
 
           {/* Per-criterion breakdown */}
-          <div style={{ borderTop: '1px solid #1e1e2e', paddingTop: 16 }}>
-            <div style={{ fontSize: 11, color: '#5a5a72', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12 }}>
+          <div style={{ borderTop: `1px solid ${t.divider}`, paddingTop: 16 }}>
+            <div style={{ fontSize: 11, color: t.textMuted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12 }}>
               Breakdown
             </div>
             {/* Header row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <span style={{ width: 140, fontSize: 10, color: '#3a3a52' }}>Criterion</span>
+              <span style={{ width: 140, fontSize: 10, color: t.textBreakdown }}>Criterion</span>
               {options.map((o, i) => (
                 <span key={o.id} style={{ flex: 1, fontSize: 10, color: accentFor(i), textAlign: 'center', fontWeight: 600 }}>
                   {o.label}
@@ -477,13 +571,13 @@ export default function DecisionMatrix() {
               const rowMax = Math.max(...vals)
               return (
                 <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                  <span style={{ width: 140, fontSize: 11, color: '#5a5a72', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ width: 140, fontSize: 11, color: t.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {c.icon} {c.label}
                   </span>
                   {vals.map((v, i) => (
                     <span key={options[i].id} style={{
                       flex: 1, fontSize: 12, fontWeight: 600, textAlign: 'center',
-                      color: v === rowMax ? accentFor(i) : '#3a3a52',
+                      color: v === rowMax ? accentFor(i) : t.textBreakdown,
                       ...labelMono,
                     }}>
                       {v.toFixed(2)}
@@ -495,7 +589,7 @@ export default function DecisionMatrix() {
           </div>
         </div>
 
-        <div style={{ fontSize: 10, color: '#2e2e3a', textAlign: 'center', letterSpacing: '0.08em' }}>
+        <div style={{ fontSize: 10, color: t.footer, textAlign: 'center', letterSpacing: '0.08em' }}>
           Click any name or description to edit · Adjust weights to reach 100
         </div>
       </div>
